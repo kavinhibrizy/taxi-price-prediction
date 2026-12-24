@@ -1,9 +1,6 @@
 # New York City Taxi Fare Prediction Using PySpark
 
 **Course:** Big Data & AI (Midterm Project)  
-**Team Members:**
-- Calvin Nathaniel Melciades (`103012340285`)
-- Kavin Hibrizy Pradipto Eska (`103012340295`)
 
 ## Project Structure
 
