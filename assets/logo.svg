@@ -1,0 +1,9 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="NYC FARE DESK">
+  <rect x="1" y="1" width="34" height="34" rx="7" fill="#F4C542" stroke="#20262D" stroke-width="2"/>
+  <rect x="7" y="11" width="22" height="4" rx="1" fill="#20262D"/>
+  <rect x="7" y="19" width="6" height="6" fill="#20262D"/>
+  <rect x="15" y="19" width="6" height="6" fill="#20262D"/>
+  <rect x="23" y="19" width="6" height="6" fill="#20262D"/>
+  <rect x="11" y="15" width="6" height="4" fill="#20262D"/>
+  <rect x="19" y="15" width="6" height="4" fill="#20262D"/>
+</svg>

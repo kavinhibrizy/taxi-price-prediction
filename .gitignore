@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Testing / Cache
+.pytest_cache/
+.cache_parquet/
+catboost_info/
+
+# Environment / Secrets
+.env
+*.local
+kaggle.json
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

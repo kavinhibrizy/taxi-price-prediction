@@ -1,0 +1,18 @@
+[theme]
+base = "light"
+primaryColor = "#F4C542"
+backgroundColor = "#F7F7F3"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#111820"
+font = "sans serif"
+
+[client]
+showSidebarNavigation = false
+toolbarMode = "minimal"
+
+[server]
+headless = true
+fileWatcherType = "poll"
+
+[browser]
+gatherUsageStats = false

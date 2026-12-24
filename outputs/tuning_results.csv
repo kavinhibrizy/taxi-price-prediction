@@ -1,0 +1,9 @@
+ModelFamily,Params,Val RMSE,Val MAE,Val R2,Train Time (s)
+XGBoost (Spark),"{""n_estimators"": 400, ""max_depth"": 6, ""learning_rate"": 0.05, ""min_child_weight"": 5}",4.252075817816678,1.7053023309016195,0.8071064085984578,20.025056299986318
+XGBoost (Spark),"{""n_estimators"": 300, ""max_depth"": 6, ""learning_rate"": 0.06, ""min_child_weight"": 5}",4.290040776013489,1.7254430584783593,0.8036465032300372,15.402407800080255
+XGBoost (Spark),"{""n_estimators"": 200, ""max_depth"": 5, ""learning_rate"": 0.06, ""min_child_weight"": 5}",4.296427878003155,1.767197081375383,0.8030613976505306,17.546493500005454
+XGBoost (Spark),"{""n_estimators"": 300, ""max_depth"": 7, ""learning_rate"": 0.05, ""min_child_weight"": 10}",4.318347187279211,1.736877298010684,0.8010468079631081,14.07108879997395
+Random Forest,"{""numTrees"": 80, ""maxDepth"": 12, ""minInstancesPerNode"": 5}",4.3843506300572725,1.8903043191387479,0.7949185605203279,48.9809341999935
+Random Forest,"{""numTrees"": 40, ""maxDepth"": 12, ""minInstancesPerNode"": 5}",4.38980736444876,1.8914064763082263,0.7944077567844677,21.5798004999524
+Random Forest,"{""numTrees"": 80, ""maxDepth"": 8, ""minInstancesPerNode"": 5}",4.516550868717908,2.0515131773498463,0.782364563136771,11.12609140004497
+Random Forest,"{""numTrees"": 40, ""maxDepth"": 8, ""minInstancesPerNode"": 5}",4.517942033327186,2.0415789468786354,0.7822304726085743,7.337498500011861
