@@ -1,0 +1,79 @@
+{
+  "model_id": "original_gbt",
+  "provenance": "reproduced_artifact_option_a",
+  "framework": "PySpark MLlib (exact tree export)",
+  "version": "1.0-reproduced",
+  "feature_columns": [
+    "pickup_longitude",
+    "pickup_latitude",
+    "dropoff_longitude",
+    "dropoff_latitude",
+    "passenger_count",
+    "distance_miles",
+    "pickup_hour",
+    "pickup_day",
+    "pickup_month",
+    "pickup_dayofweek"
+  ],
+  "hyperparameters": {
+    "maxIter": 50,
+    "maxDepth": 5,
+    "seed": 42
+  },
+  "train_time_sec": 19.249,
+  "in_sample_metrics": {
+    "rmse": 2.102929843126289,
+    "mae": 1.4896368879444735,
+    "r2": 0.7427541589861637
+  },
+  "holdout_20_metrics": {
+    "rmse": 2.2525590143789724,
+    "mae": 1.5510190554325722,
+    "r2": 0.7089847861442995
+  },
+  "feature_importances": {
+    "pickup_longitude": 0.07023211701304984,
+    "pickup_latitude": 0.05654461089969558,
+    "dropoff_longitude": 0.07255775675107552,
+    "dropoff_latitude": 0.07743464390737262,
+    "passenger_count": 0.009877543487615744,
+    "distance_miles": 0.5340189510825637,
+    "pickup_hour": 0.08105065547112925,
+    "pickup_day": 0.02461784299415984,
+    "pickup_month": 0.032251232452472904,
+    "pickup_dayofweek": 0.041414645940865066
+  },
+  "native_spark_save_ok": false,
+  "native_spark_save_note": "An error occurred while calling o38155.save.",
+  "json_parity_max_abs_diff": 1.4210854715202004e-14,
+  "data_summary": {
+    "dataset_ref": "dansbecker/new-york-city-taxi-fare-prediction (official 50K Kaggle sample)",
+    "raw_rows": 50000,
+    "non_null_rows": 50000,
+    "iqr_q1": 6.0,
+    "iqr_q3": 12.5,
+    "iqr_lower": -3.75,
+    "iqr_upper": 22.25,
+    "iqr_rows": 45635,
+    "clean_rows_after_dist_filter": 45533,
+    "train_rows_80": 36479,
+    "test_rows_20": 9054,
+    "missing_counts": {
+      "key": 0,
+      "fare_amount": 0,
+      "pickup_datetime": 0,
+      "pickup_longitude": 0,
+      "pickup_latitude": 0,
+      "dropoff_longitude": 0,
+      "dropoff_latitude": 0,
+      "passenger_count": 0
+    },
+    "distance_p95_miles": 3.7182081673346206,
+    "distance_p99_miles": 35.910172632927356,
+    "fare_min_clean": -3.0,
+    "fare_max_clean": 22.1,
+    "timezone_convention": "UTC",
+    "distance_formula": "equirectangular_R_3959",
+    "trained_at_utc": "2026-12-25T07:19:45Z"
+  }
+}

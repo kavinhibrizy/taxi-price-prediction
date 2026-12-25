@@ -42,7 +42,7 @@ def render_header() -> None:
         st.session_state["lang_selector_widget"] = current_lang
 
     with st.container(key="fd_masthead_bar"):
-        col_brand, col_lang = st.columns([5.2, 1.0], vertical_alignment="center")
+        col_brand, col_lang = st.columns([6.4, 1.0], vertical_alignment="center")
 
         with col_brand:
             logo_svg = _load_logo_svg()
@@ -60,7 +60,6 @@ def render_header() -> None:
                     <span class="fd-meta-chip"><strong>{t("meta_model_label")}</strong>{model_meta["display_name"]}</span>
                     <span class="fd-meta-chip"><strong>{t("meta_dataset_label")}</strong>{DATASET_PERIOD}</span>
                     <span class="fd-meta-chip"><strong>{t("meta_timezone_label")}</strong>{TIMEZONE_CONVENTION}</span>
-                    <span class="fd-meta-chip"><strong>{t("meta_phase_label")}</strong>{t("meta_phase_value")}</span>
                   </div>
                 </div>
                 """,

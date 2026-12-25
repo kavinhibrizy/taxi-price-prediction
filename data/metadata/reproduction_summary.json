@@ -1,0 +1,30 @@
+{
+  "dataset_ref": "dansbecker/new-york-city-taxi-fare-prediction (official 50K Kaggle sample)",
+  "raw_rows": 50000,
+  "non_null_rows": 50000,
+  "iqr_q1": 6.0,
+  "iqr_q3": 12.5,
+  "iqr_lower": -3.75,
+  "iqr_upper": 22.25,
+  "iqr_rows": 45635,
+  "clean_rows_after_dist_filter": 45533,
+  "train_rows_80": 36479,
+  "test_rows_20": 9054,
+  "missing_counts": {
+    "key": 0,
+    "fare_amount": 0,
+    "pickup_datetime": 0,
+    "pickup_longitude": 0,
+    "pickup_latitude": 0,
+    "dropoff_longitude": 0,
+    "dropoff_latitude": 0,
+    "passenger_count": 0
+  },
+  "distance_p95_miles": 3.7182081673346206,
+  "distance_p99_miles": 35.910172632927356,
+  "fare_min_clean": -3.0,
+  "fare_max_clean": 22.1,
+  "timezone_convention": "UTC",
+  "distance_formula": "equirectangular_R_3959",
+  "trained_at_utc": "2026-12-25T07:19:45Z"
+}

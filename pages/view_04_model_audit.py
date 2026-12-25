@@ -1,17 +1,36 @@
-"""View 04 — Model Audit & Comparison (Phase 1 Foundation Shell)."""
+"""View 04 — Model Audit & Comparison (Consistent Tables, Precision & Error Honesty)."""
 
 from __future__ import annotations
 
+import pandas as pd
 import streamlit as st
 
-from config.model_config import MODEL_CATALOG
+from components.charts import make_audit_rmse_comparison_chart
 from core.i18n import t
+from core.inference import get_cached_registry
 
 
-def _audit_rows_html() -> str:
+def render() -> None:
+    """Render Model Audit & Comparison with zero overflow and full i18n."""
+    registry = get_cached_registry()
+
+    st.markdown(
+        f"""
+        <div class="fd-page-header">
+          <div class="fd-kicker">{t("v4_kicker")}</div>
+          <h1 class="fd-page-title">{t("v4_title")}</h1>
+          <div class="fd-page-subtitle">{t("v4_subtitle")}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # 1. Registered Models & Evaluation Context Table
     rows = []
+    chart_rows = []
+    export_rows = []
     for model_id in ("original_gbt", "original_rf", "xgboost_spark"):
-        meta = MODEL_CATALOG[model_id]
+        meta = registry[model_id].metadata()
         metrics = meta["reported_metrics"]
         is_holdout = meta["reported_eval_split"] == "untouched_holdout"
         eval_badge = (
@@ -20,9 +39,9 @@ def _audit_rows_html() -> str:
             else f"<span class='fd-badge fd-badge-warning'>{t('v4_eval_in_sample')}</span>"
         )
         status_badge = (
-            f"<span class='fd-badge fd-badge-neutral'>{t('v4_status_metadata')}</span>"
-            if meta["artifact_status"] == "metadata_only"
-            else f"<span class='fd-badge fd-badge-yellow'>{t('v4_status_planned')}</span>"
+            f"<span class='fd-badge fd-badge-success'>{t('v4_repro_tag')}</span>"
+            if meta["live_enabled"]
+            else f"<span class='fd-badge fd-badge-neutral'>{t('v4_status_metadata')}</span>"
         )
         airport_text = t("v4_airport_included") if meta["airport_coverage"] == "included_with_caveats" else t("v4_airport_limited")
         rows.append(
@@ -38,21 +57,23 @@ def _audit_rows_html() -> str:
             f"<td class='nowrap'>{airport_text}</td>"
             f"</tr>"
         )
-    return "".join(rows)
-
-
-def render() -> None:
-    """Render the Model Audit & Comparison Phase 1 verified metadata shell."""
-    st.markdown(
-        f"""
-        <div class="fd-page-header">
-          <div class="fd-kicker">{t("v4_kicker")}</div>
-          <h1 class="fd-page-title">{t("v4_title")}</h1>
-          <div class="fd-page-subtitle">{t("v4_subtitle")}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+        chart_rows.append({
+            "label": f"{meta['display_name']} ({'Holdout' if is_holdout else 'In-sample'})",
+            "rmse": float(metrics["rmse"]),
+            "split_type": meta["reported_eval_split"],
+        })
+        export_rows.append({
+            "model": meta["display_name"],
+            "framework": meta["framework"],
+            "version": meta["version"],
+            "live_enabled": meta["live_enabled"],
+            "eval_split": meta["reported_eval_split"],
+            "rmse": metrics["rmse"],
+            "mae": metrics["mae"],
+            "r2": metrics["r2"],
+            "target_coverage": meta["target_coverage"],
+            "source": metrics["source"],
+        })
 
     st.markdown(
         f"""
@@ -78,9 +99,7 @@ def render() -> None:
                   <th>{t("v4_col_airport")}</th>
                 </tr>
               </thead>
-              <tbody>
-                {_audit_rows_html()}
-              </tbody>
+              <tbody>{"".join(rows)}</tbody>
             </table>
           </div>
           <div class="fd-callout">{t("warning_no_xgb_live")}</div>
@@ -89,12 +108,80 @@ def render() -> None:
         unsafe_allow_html=True,
     )
 
+    # 2. Reproduced Artifacts Table (Unified editorial HTML styling, 4-decimal precision, localized)
+    repro_rows_html = []
+    for mid in ("original_gbt", "original_rf"):
+        m = registry[mid].metadata()
+        rm = m.get("reproduced_metrics")
+        if rm and rm.get("in_sample") and rm.get("holdout_20"):
+            repro_rows_html.append(
+                f"<tr>"
+                f"<td><strong>{m['display_name']}</strong></td>"
+                f"<td class='fd-mono'>{m['version']}</td>"
+                f"<td class='num'>${rm['in_sample']['rmse']:.4f}</td>"
+                f"<td class='num'>${rm['holdout_20']['rmse']:.4f}</td>"
+                f"<td class='num'>${rm['holdout_20']['mae']:.4f}</td>"
+                f"<td class='num'>{rm['holdout_20']['r2']:.4f}</td>"
+                f"<td class='num'>{m.get('json_parity_max_abs_diff', 0.0):.2e}</td>"
+                f"</tr>"
+            )
+    if repro_rows_html:
+        st.markdown(
+            f"""
+            <div class="fd-panel">
+              <div class="fd-panel-header">
+                <div>
+                  <div class="fd-section-title">{t("v4_repro_title")}</div>
+                  <div class="fd-section-caption">{t("v4_repro_caption")}</div>
+                </div>
+                <span class="fd-badge fd-badge-success">{t("v4_option_a_badge")}</span>
+              </div>
+              <div class="fd-table-wrap">
+                <table class="fd-table">
+                  <thead>
+                    <tr>
+                      <th>{t("v4_col_model")}</th>
+                      <th>{t("v4_col_version")}</th>
+                      <th style="text-align:right;">{t("v4_col_in_rmse")}</th>
+                      <th style="text-align:right;">{t("v4_col_hold_rmse")}</th>
+                      <th style="text-align:right;">{t("v4_col_hold_mae")}</th>
+                      <th style="text-align:right;">{t("v4_col_hold_r2")}</th>
+                      <th style="text-align:right;">{t("v4_parity_label")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>{"".join(repro_rows_html)}</tbody>
+                </table>
+              </div>
+              <div class="fd-callout fd-callout-info">{t("v4_winutils_note")}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    # 3. RMSE visual context chart + Honest Error Explorer availability notice
+    with st.container(border=True):
+        st.plotly_chart(make_audit_rmse_comparison_chart(chart_rows), width="stretch", config={"displayModeBar": "hover", "displaylogo": False})
+
+    st.markdown(
+        f"""
+        <div class="fd-panel">
+          <div class="fd-panel-header">
+            <div class="fd-section-title">{t("v4_err_exp_title")}</div>
+            <span class="fd-badge fd-badge-neutral">{t("badge_metadata_only")}</span>
+          </div>
+          <div class="fd-callout fd-callout-info">{t("v4_err_unavailable")}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # 4. Balanced Bottom Limitations & Runtime Notes
     st.markdown(
         f"""
         <div class="fd-grid-2">
           <div class="fd-panel">
             <div class="fd-panel-header">
-              <div class="fd-section-title">{t("v4_limitations_title")}</div>
+              <div class="fd-section-title">{t("v4_limitations_short")}</div>
               <span class="fd-badge fd-badge-warning">{t("meta_timezone_label")}: UTC</span>
             </div>
             <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:#111820;">
@@ -108,13 +195,19 @@ def render() -> None:
           <div class="fd-panel">
             <div class="fd-panel-header">
               <div class="fd-section-title">{t("v4_deployment_title")}</div>
-              <span class="fd-badge fd-badge-neutral">{t("badge_planned", phase=3)}</span>
+              <span class="fd-badge fd-badge-success">{t("v4_option_a_badge")}</span>
             </div>
-            <div class="fd-placeholder-text">{t("v4_deployment_desc")}</div>
             <div class="fd-callout fd-callout-info">{t("warning_reproduced_model")}</div>
             <div class="fd-callout fd-callout-info">{t("warning_timezone")}</div>
           </div>
         </div>
         """,
         unsafe_allow_html=True,
+    )
+
+    st.download_button(
+        label=t("v4_btn_download_audit"),
+        data=pd.DataFrame(export_rows).to_csv(index=False).encode("utf-8"),
+        file_name="nyc_fare_desk_audit_summary.csv",
+        mime="text/csv",
     )

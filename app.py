@@ -1,14 +1,13 @@
-"""NYC FARE DESK — Main Streamlit Application Entry Point (Phase 1 Shell).
-
-Phase 1 intentionally avoids starting SparkSession or loading ML models.
-All visible text flows through core.i18n.t() with persistent EN / ID state.
-"""
+"""NYC FARE DESK — Main Streamlit Application Entry Point."""
 
 from __future__ import annotations
+
+from datetime import date
 
 import streamlit as st
 
 from components.header import render_header
+from components.map_view import PRESET_ROUTES
 from components.navigation import render_navigation
 from config.model_config import DEFAULT_MODEL_ID
 from config.settings import (
@@ -42,6 +41,18 @@ def _init_session_state() -> None:
         st.session_state["active_view"] = DEFAULT_VIEW
     if "selected_model_id" not in st.session_state:
         st.session_state["selected_model_id"] = DEFAULT_MODEL_ID
+
+    # Initialize default verified route once (Wall Street -> Midtown)
+    if "pickup" not in st.session_state:
+        default_p = PRESET_ROUTES["wallst_midtown"]
+        st.session_state["pickup"] = default_p["pickup"]
+        st.session_state["dropoff"] = default_p["dropoff"]
+        st.session_state["pickup_label"] = default_p["pickup_name"]
+        st.session_state["dropoff_label"] = default_p["dropoff_name"]
+        st.session_state["active_preset_id"] = "wallst_midtown"
+        st.session_state["trip_passengers_val"] = default_p["default_passengers"]
+        st.session_state["trip_hour_val"] = default_p["default_hour"]
+        st.session_state["trip_date_val"] = date(2014, 5, 14)
 
 
 def _inject_styles() -> None:
