@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from datetime import date
 
 import streamlit as st
@@ -58,6 +59,8 @@ def _init_session_state() -> None:
 def _inject_styles() -> None:
     if CSS_PATH.exists():
         css = CSS_PATH.read_text(encoding="utf-8")
+        font = base64.b64encode(CSS_PATH.with_name("dm.woff2").read_bytes()).decode()
+        css = f"@font-face{{font-family:'DM Sans';src:url(data:font/woff2;base64,{font})}}" + css
         st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
 
 
