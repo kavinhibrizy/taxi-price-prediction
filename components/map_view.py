@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import folium
 import streamlit as st
 from streamlit_folium import st_folium
 
-from config.settings import COLORS
+from config.settings import ASSETS_DIR, COLORS
 from core.i18n import t
 from core.route_distance import equirectangular_distance_miles
 
@@ -63,7 +64,9 @@ def build_nyc_map(
     """Build a crisp CartoDB Positron Folium map styled to NYC FARE DESK tokens."""
     if pickup and dropoff:
         center = ((pickup[0] + dropoff[0]) / 2.0, (pickup[1] + dropoff[1]) / 2.0)
-        dist = equirectangular_distance_miles(pickup[0], pickup[1], dropoff[0], dropoff[1])
+        dist = equirectangular_distance_miles(
+            pickup[0], pickup[1], dropoff[0], dropoff[1]
+        )
         zoom = 11 if dist > 7 else (12 if dist > 3 else 13)
     elif pickup:
         center = pickup
@@ -72,7 +75,9 @@ def build_nyc_map(
         center = (40.7420, -73.9800)
         zoom = 12
 
-    m = folium.Map(location=center, zoom_start=zoom, tiles="OpenStreetMap", control_scale=True)
+    m = folium.Map(
+        location=center, zoom_start=zoom, tiles="OpenStreetMap", control_scale=True
+    )
 
     if pickup:
         p_txt = f"{t('pickup')}: {pickup_label}<br>({pickup[0]:.5f}, {pickup[1]:.5f})"
@@ -89,7 +94,9 @@ def build_nyc_map(
         ).add_to(m)
 
     if dropoff:
-        d_txt = f"{t('dropoff')}: {dropoff_label}<br>({dropoff[0]:.5f}, {dropoff[1]:.5f})"
+        d_txt = (
+            f"{t('dropoff')}: {dropoff_label}<br>({dropoff[0]:.5f}, {dropoff[1]:.5f})"
+        )
         folium.CircleMarker(
             location=dropoff,
             radius=9,
@@ -103,7 +110,9 @@ def build_nyc_map(
         ).add_to(m)
 
     if pickup and dropoff:
-        dist_mi = equirectangular_distance_miles(pickup[0], pickup[1], dropoff[0], dropoff[1])
+        dist_mi = equirectangular_distance_miles(
+            pickup[0], pickup[1], dropoff[0], dropoff[1]
+        )
         # Straight-line connector (explicitly labeled as approximate, never road routing)
         folium.PolyLine(
             locations=[pickup, dropoff],
@@ -132,6 +141,29 @@ def render_interactive_route_map(
     height: int = 380,
 ) -> tuple[float, float] | None:
     """Render Folium map and return clicked (lat, lon) if user clicked the map."""
+    label = (
+        "Peta jalan daring"
+        if st.session_state.get("lang") == "id"
+        else "Online street map"
+    )
+    if not st.toggle(label, key=map_key + "_tiles"):
+        local = st.components.v2.component(
+            "local_route",
+            html='<svg viewBox="0 0 780 640" style="width:100%;height:100%;background:#ccdeed;cursor:crosshair" aria-label="NYC DCP · A → B"></svg>',
+            js=(ASSETS_DIR / "classic-map.js").read_text(),
+        )
+        event = local(
+            key=map_key + "_coast",
+            height=height,
+            data={
+                "shore": json.loads((ASSETS_DIR / "shore.json").read_text()),
+                "stops": [pickup, dropoff],
+            },
+            on_pin_change=lambda: None,
+        )
+        if event.pin and len(event.pin) == 2:
+            return tuple(map(float, event.pin))
+        return None
     m = build_nyc_map(pickup, dropoff, pickup_label, dropoff_label, height=height)
     result = st_folium(
         m,

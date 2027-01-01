@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
-
 :root {
     --cab-yellow: #F4C542;
     --cab-yellow-dark: #D9A91E;
@@ -19,7 +17,7 @@
     --radius: 8px;
     --shadow: 0 2px 8px rgba(17, 24, 32, 0.04);
     --font-display: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
