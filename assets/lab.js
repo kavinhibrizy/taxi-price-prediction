@@ -449,7 +449,7 @@ export default function render({ parentElement, data: d, setStateValue }) {
                     "2009–2015 · Perbesar peta. Tinggi kolom menunjukkan metrik pilihan.",
                   ),
                 )) +
-        `<footer><span>${s.view === "trip" ? tr("Blue dots show pickup counts · ", "Titik biru menunjukkan jumlah penjemputan · ") : ""}Kaggle 50K · NYC DCP</span><a href="?view=classic" target="_self">${tr("Original dashboard", "Dashboard lama")} ↗</a><a href="https://github.com/kavinhibrizy/taxi-price-prediction" target="_blank" rel="noopener">GitHub ↗</a></footer>`;
+        `<footer><span>${s.view === "trip" ? tr("Blue dots show pickup counts · ", "Titik biru menunjukkan jumlah penjemputan · ") : ""}Kaggle 50K · NYC DCP</span><a href="https://github.com/kavinhibrizy/taxi-price-prediction" target="_blank" rel="noopener">GitHub ↗</a></footer>`;
     if (s.view === "density") root.querySelector("footer").remove();
     if (s.view === "trip") {
       drawMap();

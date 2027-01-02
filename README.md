@@ -30,7 +30,8 @@ The new model reduces mean absolute error by about **4.2 cents per trip** agains
 4. **Models** — switch between chronological results and six archived random-holdout models. Inspect fold scores and original Spark scaling measurements separately.
 5. **[Model Audit & Comparison](reports/audit.png)** — switch the RMSE chart between the published reports, reproduced test scores and 2015 CPU models. Select points in the [actual vs predicted plot](reports/diagnostics.png) to update residuals, MAE and RMSE. The CSV includes seven evaluation records and identifies their sources.
 6. **Errors** — compare distance bands or the overlapping airport subset. Inspect the distribution of absolute misses and the largest miss in each slice. The simulator reports comparable-trip errors for groups of at least 20. These are descriptive checks, not individualized prediction intervals.
-7. **Original dashboard** — preserves the four earlier views and reproduced GBT and Random Forest artifacts. Their training filter excluded high fares above $22.25. The archived Spark XGBoost remains metadata-only. The new simulator loads its own compressed CPU booster.
+
+The original GBT and Random Forest training filter excluded fares above $22.25. The archived Spark XGBoost remains metadata-only. The simulator uses its own compressed CPU booster.
 
 The original EDA sample omits pickup day and month. The two feature histograms use aggregate counts from a unique match of all 7,896 records to the 50K source. To rebuild them, run `python -m scripts.calendar_summary /path/to/train.csv`. The app verifies the sample checksum before using those summaries. The historical fare chart retains the original year-based comparison (2009–2012 vs 2013–2015).
 
@@ -44,7 +45,7 @@ python -m pytest -q
 python -m streamlit run deploy/streamlit_app.py
 ```
 
-For Community Cloud use `main`, `deploy/streamlit_app.py` and Python 3.12. The app uses local geographic outlines and fonts. The classic view also offers an optional online street map. The 3D view needs WebGL.
+For Community Cloud use `main`, `deploy/streamlit_app.py` and Python 3.12. The app uses local geographic outlines and fonts. The 3D view needs WebGL.
 
 To reproduce the model, download and extract **train.csv** from the linked 50K dataset and run the following from the root. The script verifies the CSV checksum. Use `--dev` to evaluate candidates without writing artifacts. A full run replaces the fitted booster, aggregate cells, error ledger and metrics under `models/grid/`.
 

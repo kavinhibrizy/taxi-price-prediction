@@ -71,11 +71,15 @@ def test_same_rows_and_validation():
     assert r["delta95"]["mae"][1] < 0
 
 
-def test_app_loads():
+@pytest.mark.parametrize("entry", ["../deploy/streamlit_app.py", "../app.py"])
+@pytest.mark.parametrize("view", [None, "classic"])
+def test_entry_points_always_open_fare_lab(entry, view):
     from streamlit.testing.v1 import AppTest
 
-    app = AppTest.from_file("../deploy/streamlit_app.py", default_timeout=20).run()
-    assert not app.exception
-    app.query_params["view"] = "classic"
+    app = AppTest.from_file(entry, default_timeout=20)
+    if view:
+        app.query_params["view"] = view
     app.run()
     assert not app.exception
+    assert "fare_desk" in app.session_state
+    assert not app.get("link_button")
