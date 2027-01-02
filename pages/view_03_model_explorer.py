@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 
 import pandas as pd
 import streamlit as st
 
+from components.analysis import chart, heading
 from components.charts import (
     make_distance_distribution_chart,
     make_distance_vs_fare_scatter,
@@ -24,7 +26,18 @@ from core.inference import get_cached_registry
 EDA_SAMPLE_PATH = PROJECT_ROOT / "data" / "sample" / "eda_sample.parquet"
 REPRO_META_PATH = PROJECT_ROOT / "data" / "metadata" / "reproduction_summary.json"
 
-PLOTLY_CFG = {"displayModeBar": "hover", "displaylogo": False}
+@st.cache_data(show_spinner=False)
+def _calendar():
+    path = EDA_SAMPLE_PATH.with_name("calendar_summary.json")
+    if not path.exists():
+        return {}
+    stats = json.loads(path.read_text())
+    return stats if stats["sample_sha256"] == hashlib.sha256(EDA_SAMPLE_PATH.read_bytes()).hexdigest() else {}
+
+
+def _reset():
+    # Remount all inputs together so the browser drops its previous widget values.
+    st.session_state["explorer_revision"] = st.session_state.get("explorer_revision", 0) + 1
 
 
 @st.cache_data(show_spinner=False)
@@ -77,20 +90,23 @@ def _feature_rows_html() -> str:
     return "".join(rows)
 
 
-def render() -> None:
+def render(*, lab=False) -> None:
     """Render balanced 5-section interactive Model & Data Explorer."""
     lang_code = get_lang()
 
-    st.markdown(
-        f"""
-        <div class="fd-page-header">
-          <div class="fd-kicker">{t("v3_kicker")}</div>
-          <h1 class="fd-page-title">{t("v3_title")}</h1>
-          <div class="fd-page-subtitle">{t("v3_subtitle")}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    if lab:
+        heading("v3")
+    else:
+        st.markdown(
+            f"""
+            <div class="fd-page-header">
+              <div class="fd-kicker">{t("v3_kicker")}</div>
+              <h1 class="fd-page-title">{t("v3_title")}</h1>
+              <div class="fd-page-subtitle">{t("v3_subtitle")}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     repro_meta = _load_repro_meta()
     eda_df = _load_eda_sample()
@@ -127,22 +143,29 @@ def render() -> None:
         st.warning(t("v3_data_missing"))
         return
 
+    revision = st.session_state.get("explorer_revision", 0) if lab else 0
+    suffix = f"_{revision}" if revision else ""
+    if lab:
+        info, reset = st.columns([5, 1],vertical_alignment="center")
+        info.caption(t("v3_sample",n=len(eda_df))+" "+t("v3_cap"))
+        reset.button(t("v3_reset"),key="reset_explorer", on_click=_reset, width="stretch")
+
     # -----------------------------------------------------------------------
     # SECTION 1 (70% / 30%): Interactive Fare Distribution + Distance Dist
     # -----------------------------------------------------------------------
     s1_left, s1_right = st.columns([2.33, 1.0], gap="medium")
     with s1_left:
-        with st.container(border=True):
+        with st.container(border=True, key="plotpanel_fare"):
             st.markdown(f"**{t('v3_fare_exp_title')}**")
             fc1, fc2 = st.columns([1.6, 1.0], vertical_alignment="bottom")
             with fc1:
-                fare_rng = st.slider(t("v3_fare_range_lbl"), 2.5, 80.0, (2.5, 60.0), step=0.5, key="v3_fare_rng")
+                fare_rng = st.slider(t("v3_fare_range_lbl"), 2.5, 80.0, (2.5, 60.0), step=0.5, key="v3_fare_rng" + suffix)
             with fc2:
                 fare_cat = st.selectbox(
                     t("v3_fare_cat_lbl"),
                     options=["all", "short", "mid", "high"],
-                    format_func=lambda c: t(f"v3_cat_{c}"),
-                    key=f"v3_fare_cat_{lang_code}",
+                    format_func=lambda c: t(f"v3_cat_{c}",lang=lang_code),
+                    key=f"v3_fare_cat_{lang_code}" + suffix,
                 )
             sub_fare = eda_df[(eda_df["fare_amount"] >= fare_rng[0]) & (eda_df["fare_amount"] <= fare_rng[1])]
             if fare_cat == "short":
@@ -154,27 +177,32 @@ def render() -> None:
 
             if len(sub_fare) > 0:
                 st.caption(t("v3_filtered_stats", n=len(sub_fare), mean=sub_fare["fare_amount"].mean(), med=sub_fare["fare_amount"].median()))
-            st.plotly_chart(make_fare_distribution_chart(eda_df, highlight_range=fare_rng), width="stretch", config=PLOTLY_CFG)
+            else:
+                st.caption(t("v3_empty"))
+            bounds = {"all": (2.5,80), "short": (2.5,12.5), "mid": (12.5,22.25), "high": (22.25,80)}
+            left, right = bounds[fare_cat]
+            highlight = (max(fare_rng[0],left),min(fare_rng[1],right)) if len(sub_fare) else None
+            chart(make_fare_distribution_chart(eda_df, highlight_range=highlight),lab=lab)
 
     with s1_right:
-        with st.container(border=True):
+        with st.container(border=True, key="plotpanel_distance"):
             st.markdown(f"**{t('v3_chart_dist_hist')}**")
             d_mean = float(eda_df["distance_miles"].mean())
             d_med = float(eda_df["distance_miles"].median())
             d_p95 = float(repro_meta["distance_p95_miles"]) if repro_meta else float(eda_df["distance_miles"].quantile(0.95))
             st.markdown(
                 f"""
-                <div class="fd-kv-row"><span class="fd-kv-label">Mean / Median</span><span class="fd-kv-val">{d_mean:.2f} / {d_med:.2f} {t('v3_unit_mi')}</span></div>
+                <div class="fd-kv-row"><span class="fd-kv-label">{t("v3_mean_median")}</span><span class="fd-kv-val">{d_mean:.2f} / {d_med:.2f} {t('v3_unit_mi')}</span></div>
                 <div class="fd-kv-row"><span class="fd-kv-label">p95 ({t('v3_iqr_rows')})</span><span class="fd-kv-val">{d_p95:.2f} {t('v3_unit_mi')}</span></div>
                 """,
                 unsafe_allow_html=True,
             )
-            st.plotly_chart(make_distance_distribution_chart(eda_df, height=377), width="stretch", config=PLOTLY_CFG)
+            chart(make_distance_distribution_chart(eda_df, height=377), lab=lab)
 
     # -----------------------------------------------------------------------
     # SECTION 2 (Full Width): Pickup Activity Heatmap (7 x 24)
     # -----------------------------------------------------------------------
-    with st.container(border=True):
+    with st.container(border=True, key="plotpanel_week"):
         hm_top1, hm_top2, hm_top3, hm_top4 = st.columns([1.6, 0.9, 0.85, 1.15], vertical_alignment="center")
         with hm_top1:
             st.markdown(
@@ -185,17 +213,18 @@ def render() -> None:
             hm_filter = st.selectbox(
                 t("v3_heatmap_filter"),
                 options=["all", "weekday", "weekend"],
-                format_func=lambda k: t(f"v3_hm_{k}"),
-                key=f"v3_hm_filter_{lang_code}",
+                format_func=lambda k: t(f"v3_hm_{k}",lang=lang_code),
+                key=f"v3_hm_filter_{lang_code}" + suffix,
             )
         with hm_top3:
             if lang_code == "id":
                 dow_map = {2: "Sen", 3: "Sel", 4: "Rab", 5: "Kam", 6: "Jum", 7: "Sab", 1: "Min"}
             else:
                 dow_map = {2: "Mon", 3: "Tue", 4: "Wed", 5: "Thu", 6: "Fri", 7: "Sat", 1: "Sun"}
-            pick_day = st.selectbox(t("v3_hm_cell_pick"), options=[2, 3, 4, 5, 6, 7, 1], format_func=lambda d: dow_map[d], key=f"v3_hm_day_{lang_code}")
+            days = {"all":[2,3,4,5,6,7,1],"weekday":[2,3,4,5,6],"weekend":[7,1]}[hm_filter]
+            pick_day = st.selectbox(t("v3_hm_cell_pick"), options=days, format_func=lambda d: dow_map[d], key=f"v3_hm_day_{lang_code}_{hm_filter}" + suffix)
         with hm_top4:
-            pick_hr = st.slider(t("v3_axis_hour"), 0, 23, 18, key="v3_hm_hr")
+            pick_hr = st.slider(t("v3_axis_hour"), 0, 23, 18, key="v3_hm_hr" + suffix)
 
         hm_df = eda_df.copy()
         if hm_filter == "weekday":
@@ -208,21 +237,21 @@ def render() -> None:
         peak_row = hm_df.groupby(["pickup_dayofweek", "pickup_hour"])["fare_amount"].count().idxmax() if len(hm_df) > 0 else (2, 18)
         st.caption(
             f"{t('v3_hm_cell_info', day=dow_map[pick_day], hour=pick_hr, count=len(cell_df), mean=cell_mean)} · "
-            f"Peak: {dow_map.get(int(peak_row[0]), 'Mon')} {int(peak_row[1]):02d}:00 UTC"
+            f"{t('v3_peak')} · {dow_map.get(int(peak_row[0]), 'Mon')} {int(peak_row[1]):02d}:00 UTC"
         )
-        st.plotly_chart(make_pickup_heatmap(hm_df), width="stretch", config=PLOTLY_CFG)
+        chart(make_pickup_heatmap(hm_df,days=days,labels=dow_map,selected=(pick_day,pick_hr)), lab=lab)
 
     # -----------------------------------------------------------------------
     # SECTION 3 (65% / 35%): Interactive Distance vs Fare + Feature Explorer
     # -----------------------------------------------------------------------
     s3_left, s3_right = st.columns([1.86, 1.0], gap="medium")
     with s3_left:
-        with st.container(border=True):
+        with st.container(border=True, key="plotpanel_scatter"):
             st.markdown(f"**{t('v3_dist_exp_title')}**")
             dc1, dc2, dc3 = st.columns([1.2, 1.2, 0.9], vertical_alignment="bottom")
-            dist_rng = dc1.slider(t("v3_dist_range_lbl"), 0.0, 25.0, (0.0, 18.0), step=0.5, key="v3_dist_rng")
-            sc_fare_rng = dc2.slider(t("v3_fare_range_lbl"), 2.5, 100.0, (2.5, 70.0), step=1.0, key="v3_sc_fare_rng")
-            pax_opt = dc3.selectbox(t("v3_pax_filter_lbl"), options=["all", 1, 2, 3, 4, 5, 6], key="v3_sc_pax")
+            dist_rng = dc1.slider(t("v3_dist_range_lbl"), 0.0, 25.0, (0.0, 18.0), step=0.5, key="v3_dist_rng" + suffix)
+            sc_fare_rng = dc2.slider(t("v3_fare_range_lbl"), 2.5, 100.0, (2.5, 70.0), step=1.0, key="v3_sc_fare_rng" + suffix)
+            pax_opt = dc3.selectbox(t("v3_pax_filter_lbl"), options=["all", 1, 2, 3, 4, 5, 6], format_func=lambda n: t("v3_every", lang=lang_code) if n=="all" else str(n), key="v3_sc_pax" + suffix)
 
             sc_df = eda_df[
                 eda_df["distance_miles"].between(dist_rng[0], dist_rng[1])
@@ -230,23 +259,37 @@ def render() -> None:
             ]
             if pax_opt != "all":
                 sc_df = sc_df[sc_df["passenger_count"] == int(pax_opt)]
-            sub_r = float(sc_df["distance_miles"].corr(sc_df["fare_amount"])) if len(sc_df) > 2 else 0.0
-            st.caption(t("v3_dist_stats", n=len(sc_df), r=sub_r))
-            st.plotly_chart(make_distance_vs_fare_scatter(sc_df), width="stretch", config=PLOTLY_CFG)
+            if sc_df.empty:
+                st.caption(t("v3_empty"))
+            else:
+                varied = sc_df.distance_miles.nunique()>1 and sc_df.fare_amount.nunique()>1
+                if varied and len(sc_df)>2:
+                    sub_r = float(sc_df.distance_miles.corr(sc_df.fare_amount))
+                    st.caption(t("v3_dist_stats",n=len(sc_df),r=sub_r)+" "+t("v3_drawn",n=min(2500,len(sc_df))))
+                else:
+                    st.caption(t("v3_undefined"))
+                chart(make_distance_vs_fare_scatter(sc_df),lab=lab)
 
     with s3_right:
-        with st.container(border=True):
+        with st.container(border=True, key="plotpanel_features"):
             st.markdown(f"**{t('v3_feat_exp_title')}**")
-            sel_feat = st.selectbox(t("v3_feat_select"), options=list(ORIGINAL_FEATURE_COLUMNS), index=5, key="v3_feat_sel")
+            sel_feat = st.selectbox(t("v3_feat_select"), options=list(ORIGINAL_FEATURE_COLUMNS), index=5, key="v3_feat_sel" + suffix)
             sel_imp_mod = st.selectbox(
                 t("v3_feat_model"),
                 options=["original_gbt", "original_rf"],
                 format_func=lambda m: "GBT" if m == "original_gbt" else "Random Forest",
-                key=f"v3_feat_mod_{lang_code}",
+                key=f"v3_feat_mod_{lang_code}" + suffix,
             )
             specs = _feature_specs()[sel_feat]
             imp_val = registry[sel_imp_mod].metadata().get("feature_importances", {}).get(sel_feat, 0.0)
-            corr_val = float(eda_df[sel_feat].corr(eda_df["fare_amount"])) if sel_feat in eda_df.columns else None
+            distribution = eda_df
+            if sel_feat in eda_df.columns:
+                corr_val = float(eda_df[sel_feat].corr(eda_df["fare_amount"]))
+            else:
+                agg = _calendar().get(sel_feat,{})
+                corr_val = agg.get("corr")
+                if agg:
+                    distribution = pd.DataFrame({sel_feat:[int(day) for day,n in agg["counts"].items() for _ in range(n)]})
 
             st.markdown(
                 f"""
@@ -257,7 +300,7 @@ def render() -> None:
                 """,
                 unsafe_allow_html=True,
             )
-            st.plotly_chart(make_feature_distribution_mini_chart(eda_df, sel_feat), width="stretch", config=PLOTLY_CFG)
+            chart(make_feature_distribution_mini_chart(distribution, sel_feat), lab=lab)
 
     # -----------------------------------------------------------------------
     # SECTION 4 (2 aligned columns): GBT vs RF Feature Importance
@@ -267,16 +310,16 @@ def render() -> None:
     gbt_imp = registry["original_gbt"].metadata().get("feature_importances", {})
     rf_imp = registry["original_rf"].metadata().get("feature_importances", {})
     with fi_c1:
-        with st.container(border=True):
-            st.plotly_chart(make_feature_importance_chart(gbt_imp, "GBT — PySpark MLlib (1.0-reproduced)"), width="stretch", config=PLOTLY_CFG)
+        with st.container(border=True, key="plotpanel_gbt"):
+            chart(make_feature_importance_chart(gbt_imp, "GBT — PySpark MLlib (1.0-reproduced)"), lab=lab,title="GBT · PySpark MLlib")
     with fi_c2:
-        with st.container(border=True):
-            st.plotly_chart(make_feature_importance_chart(rf_imp, "Random Forest — PySpark MLlib (1.0-reproduced)"), width="stretch", config=PLOTLY_CFG)
+        with st.container(border=True, key="plotpanel_rf"):
+            chart(make_feature_importance_chart(rf_imp, "Random Forest — PySpark MLlib (1.0-reproduced)"), lab=lab,title="Random Forest · PySpark MLlib")
 
     # -----------------------------------------------------------------------
     # SECTION 5 (Full Width): Historical Fare Era Comparison
     # -----------------------------------------------------------------------
-    with st.container(border=True):
+    with st.container(border=True, key="plotpanel_era"):
         ec1, ec2 = st.columns([2.2, 1.0], vertical_alignment="bottom")
         with ec1:
             st.markdown(f"**{t('v3_era_title')}**")
@@ -285,10 +328,10 @@ def render() -> None:
             era_mode = st.selectbox(
                 t("v3_era_mode"),
                 options=["both", "pre", "post"],
-                format_func=lambda m: t("v3_era_both") if m == "both" else (t("v2_policy_period_pre") if m == "pre" else t("v2_policy_period_post")),
-                key=f"v3_era_mode_{lang_code}",
+                format_func=lambda m: t("v3_era_both", lang=lang_code) if m == "both" else ("2009–2012" if m == "pre" else "2013–2015"),
+                key=f"v3_era_mode_{lang_code}" + suffix,
             )
-        st.plotly_chart(make_pre_post_2012_chart(eda_df, mode=era_mode), width="stretch", config=PLOTLY_CFG)
+        chart(make_pre_post_2012_chart(eda_df, mode=era_mode), lab=lab)
 
     # Verified 10-feature schema table
     st.markdown(
@@ -301,7 +344,7 @@ def render() -> None:
             </div>
             <span class="fd-badge fd-badge-success">original_10_v1</span>
           </div>
-          <div class="fd-table-wrap">
+          <div class="fd-table-wrap" tabindex="0">
             <table class="fd-table">
               <thead>
                 <tr>

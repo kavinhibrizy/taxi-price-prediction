@@ -5,25 +5,30 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from components.analysis import heading
+from components.audit import comparison, diagnostics
 from components.charts import make_audit_rmse_comparison_chart
 from core.i18n import t
 from core.inference import get_cached_registry
 
 
-def render() -> None:
+def render(*,lab=False) -> None:
     """Render Model Audit & Comparison with zero overflow and full i18n."""
     registry = get_cached_registry()
 
-    st.markdown(
-        f"""
-        <div class="fd-page-header">
-          <div class="fd-kicker">{t("v4_kicker")}</div>
-          <h1 class="fd-page-title">{t("v4_title")}</h1>
-          <div class="fd-page-subtitle">{t("v4_subtitle")}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    if lab:
+        heading("v4")
+    else:
+        st.markdown(
+            f"""
+            <div class="fd-page-header">
+              <div class="fd-kicker">{t("v4_kicker")}</div>
+              <h1 class="fd-page-title">{t("v4_title")}</h1>
+              <div class="fd-page-subtitle">{t("v4_subtitle")}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     # 1. Registered Models & Evaluation Context Table
     rows = []
@@ -47,7 +52,7 @@ def render() -> None:
         rows.append(
             f"<tr>"
             f"<td><strong>{meta['display_name']}</strong><br>"
-            f"<span style='font-size:11px;color:#65717D;'>{meta['framework']} · <span class='fd-mono'>{meta['version']}</span></span></td>"
+            f"<span style='font-size:11px;color:var(--muted,#65717D);'>{meta['framework']} · <span class='fd-mono'>{meta['version']}</span></span></td>"
             f"<td class='nowrap'>{status_badge}</td>"
             f"<td class='nowrap'>{eval_badge}</td>"
             f"<td class='num'>${metrics['rmse']:.4f}</td>"
@@ -75,6 +80,9 @@ def render() -> None:
             "source": metrics["source"],
         })
 
+    if lab:
+        comparison(chart_rows,registry,export_rows)
+
     st.markdown(
         f"""
         <div class="fd-panel fd-panel-dark-accent">
@@ -83,9 +91,9 @@ def render() -> None:
               <div class="fd-section-title">{t("v4_table_title")}</div>
               <div class="fd-section-caption">{t("v4_table_caption")}</div>
             </div>
-            <span class="fd-badge fd-badge-neutral">{t("badge_metadata_only")}</span>
+            <span class="fd-badge fd-badge-neutral">{t("v4_arch_badge") if lab else t("badge_metadata_only")}</span>
           </div>
-          <div class="fd-table-wrap">
+          <div class="fd-table-wrap" tabindex="0">
             <table class="fd-table">
               <thead>
                 <tr>
@@ -102,7 +110,7 @@ def render() -> None:
               <tbody>{"".join(rows)}</tbody>
             </table>
           </div>
-          <div class="fd-callout">{t("warning_no_xgb_live")}</div>
+          <div class="fd-callout">{t("v4_old_xgb") if lab else t("warning_no_xgb_live")}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -136,7 +144,7 @@ def render() -> None:
                 </div>
                 <span class="fd-badge fd-badge-success">{t("v4_option_a_badge")}</span>
               </div>
-              <div class="fd-table-wrap">
+              <div class="fd-table-wrap" tabindex="0">
                 <table class="fd-table">
                   <thead>
                     <tr>
@@ -158,22 +166,25 @@ def render() -> None:
             unsafe_allow_html=True,
         )
 
-    # 3. RMSE visual context chart + Honest Error Explorer availability notice
-    with st.container(border=True):
-        st.plotly_chart(make_audit_rmse_comparison_chart(chart_rows), width="stretch", config={"displayModeBar": "hover", "displaylogo": False})
+    if lab:
+        diagnostics()
+    else:
+        # 3. RMSE visual context chart + Honest Error Explorer availability notice
+        with st.container(border=True):
+            st.plotly_chart(make_audit_rmse_comparison_chart(chart_rows), width="stretch", config={"displayModeBar": "hover", "displaylogo": False})
 
-    st.markdown(
-        f"""
-        <div class="fd-panel">
-          <div class="fd-panel-header">
-            <div class="fd-section-title">{t("v4_err_exp_title")}</div>
-            <span class="fd-badge fd-badge-neutral">{t("badge_metadata_only")}</span>
-          </div>
-          <div class="fd-callout fd-callout-info">{t("v4_err_unavailable")}</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+        st.markdown(
+            f"""
+            <div class="fd-panel">
+              <div class="fd-panel-header">
+                <div class="fd-section-title">{t("v4_err_exp_title")}</div>
+                <span class="fd-badge fd-badge-neutral">{t("badge_metadata_only")}</span>
+              </div>
+              <div class="fd-callout fd-callout-info">{t("v4_err_unavailable")}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     # 4. Balanced Bottom Limitations & Runtime Notes
     st.markdown(
@@ -210,4 +221,5 @@ def render() -> None:
         data=pd.DataFrame(export_rows).to_csv(index=False).encode("utf-8"),
         file_name="nyc_fare_desk_audit_summary.csv",
         mime="text/csv",
+        on_click="ignore",
     )

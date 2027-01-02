@@ -26,9 +26,13 @@ The new model reduces mean absolute error by about **4.2 cents per trip** agains
 
 1. **Simulator** — select a pickup and destination, shift the hour and inspect six signed TreeSHAP groups. The base plus all contributions recovers the estimate before rounding. These associations do not establish causes.
 2. **3D pickups** — switch between pickup volume and mean fare, then click a column. Cells cover 0.005° increments within the displayed NYC window and require at least five observations. The map aggregates the full cleaned sample. It does not affect training or evaluation.
-3. **Errors** — compare distance bands or the overlapping airport subset. Inspect the distribution of absolute misses and the largest miss in each slice. The simulator reports comparable-trip errors for groups of at least 20. These are descriptive checks, not individualized prediction intervals.
+3. **[Model & Data Explorer](reports/explorer.png)** — inspect the original eight Plotly charts with fare, weekday, hour, distance and passenger filters. The charts use 7,896 sampled trips. The original IQR pipeline counts are shown separately. Select a feature to compare the tree split weights of GBT and Random Forest.
 4. **Models** — switch between chronological results and six archived random-holdout models. Inspect fold scores and original Spark scaling measurements separately.
-5. **Original dashboard** — preserves the four earlier views and reproduced GBT and Random Forest artifacts. Their training filter excluded high fares above $22.25. The archived Spark XGBoost remains metadata-only. The new simulator loads its own compressed CPU booster.
+5. **[Model Audit & Comparison](reports/audit.png)** — switch the RMSE chart between the published reports, reproduced test scores and 2015 CPU models. Select points in the [actual vs predicted plot](reports/diagnostics.png) to update residuals, MAE and RMSE. The CSV includes seven evaluation records and identifies their sources.
+6. **Errors** — compare distance bands or the overlapping airport subset. Inspect the distribution of absolute misses and the largest miss in each slice. The simulator reports comparable-trip errors for groups of at least 20. These are descriptive checks, not individualized prediction intervals.
+7. **Original dashboard** — preserves the four earlier views and reproduced GBT and Random Forest artifacts. Their training filter excluded high fares above $22.25. The archived Spark XGBoost remains metadata-only. The new simulator loads its own compressed CPU booster.
+
+The original EDA sample omits pickup day and month. The two feature histograms use aggregate counts from a unique match of all 7,896 records to the 50K source. To rebuild them, run `python -m scripts.calendar_summary /path/to/train.csv`. The app verifies the sample checksum before using those summaries. The historical fare chart retains the original year-based comparison (2009–2012 vs 2013–2015).
 
 ## Run the simulator
 

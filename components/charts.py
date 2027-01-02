@@ -62,13 +62,14 @@ def make_distance_distribution_chart(df: pd.DataFrame, height: int = CHART_HEIGH
     return _apply_editorial_layout(fig, t("v3_chart_dist_hist"), height=height)
 
 
-def make_pickup_heatmap(df: pd.DataFrame) -> go.Figure:
+def make_pickup_heatmap(df: pd.DataFrame, *, days=None, labels=None, selected=None) -> go.Figure:
     dow_names = {1: "Sun", 2: "Mon", 3: "Tue", 4: "Wed", 5: "Thu", 6: "Fri", 7: "Sat"}
+    dow_names = labels or dow_names
     pivot = (
         df.groupby(["pickup_dayofweek", "pickup_hour"])["fare_amount"]
         .count()
         .unstack(fill_value=0)
-        .reindex(index=[2, 3, 4, 5, 6, 7, 1], columns=list(range(24)), fill_value=0)
+        .reindex(index=days or [2, 3, 4, 5, 6, 7, 1], columns=list(range(24)), fill_value=0)
     )
     y_labels = [dow_names[d] for d in pivot.index]
     fig = go.Figure(
@@ -81,6 +82,10 @@ def make_pickup_heatmap(df: pd.DataFrame) -> go.Figure:
         )
     )
     fig.update_xaxes(dtick=1, title=t("v3_axis_hour"))
+    if selected:
+        day,hour = selected
+        fig.add_trace(go.Scatter(x=[hour],y=[dow_names[day]],mode="markers",marker=dict(
+            symbol="diamond",size=11,color="#fff",line=dict(color="#091421",width=2)),hoverinfo="skip",showlegend=False))
     fig.update_yaxes(title="")
     return _apply_editorial_layout(fig, t("v3_heatmap_title"), height=320)
 
@@ -109,7 +114,7 @@ def make_feature_distribution_mini_chart(df: pd.DataFrame, feature_name: str) ->
 
 def make_pre_post_2012_chart(df: pd.DataFrame, mode: str = "both") -> go.Figure:
     tmp = df[df["fare_amount"] <= 65].copy()
-    tmp["era"] = tmp["is_post_2012"].map({False: t("v2_policy_period_pre"), True: t("v2_policy_period_post")})
+    tmp["era"] = tmp["is_post_2012"].map({False: "2009–2012", True: "2013–2015"})
     if mode == "pre":
         tmp = tmp[~tmp["is_post_2012"]]
     elif mode == "post":
@@ -123,8 +128,8 @@ def make_pre_post_2012_chart(df: pd.DataFrame, mode: str = "both") -> go.Figure:
         histnorm="probability density",
         nbins=45,
         color_discrete_map={
-            t("v2_policy_period_pre"): COLORS["slate"],
-            t("v2_policy_period_post"): COLORS["cab_yellow_dark"],
+            "2009–2012": COLORS["slate"],
+            "2013–2015": COLORS["cab_yellow_dark"],
         },
         opacity=0.62,
         labels={"fare_amount": t("v3_chart_axis_fare"), "era": ""},

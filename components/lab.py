@@ -161,6 +161,8 @@ def show():
         css=(A / "lab.css").read_text(),
     )
     state = st.session_state.get("fare_desk", {})
+    view = state.get("view") or "trip"
+    language = "id" if state.get("lang") == "id" else "en"
     trip = state.get("trip") or START
     try:
         result = profile(**trip)
@@ -171,12 +173,30 @@ def show():
     data = source()
     lab(
         key="fare_desk",
-        data={**data, "trip": trip, "profile": result, "start": START},
+        data={
+            **data,
+            "trip": trip,
+            "profile": result,
+            "start": START,
+            "activeView": view,
+            "language": language,
+        },
         default={"trip": START, "view": "trip", "lang": "en"},
         on_trip_change=lambda: None,
         on_view_change=lambda: None,
         on_lang_change=lambda: None,
         on_reset_change=lambda: None,
     )
-    if state.get("view") == "density":
+    if view in ("explorer", "audit"):
+        from core.i18n import set_lang
+        from pages import view_03_model_explorer, view_04_model_audit
+
+        set_lang(language)
+        st.html("<style>" + (A / "analysis.css").read_text() + "</style>")
+        with st.container(key="analysis"):
+            if view == "explorer":
+                view_03_model_explorer.render(lab=True)
+            else:
+                view_04_model_audit.render(lab=True)
+    elif view == "density":
         density(data, state.get("lang") == "id", state.get("reset", 0))

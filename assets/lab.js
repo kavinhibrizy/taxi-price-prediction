@@ -26,7 +26,12 @@ export default function render({ parentElement, data: d, setStateValue }) {
     mode: 0,
     fold: 0,
   });
-  const s = (root.deskState ??= initial());
+  const s = (root.deskState ??= {
+    ...initial(),
+    view: d.activeView,
+    lang: d.language,
+  });
+  const views = ["trip", "density", "explorer", "models", "audit", "error"];
   const tr = (a, b) => (s.lang === "en" ? a : b);
   const usd = (n) => "$" + n.toFixed(2),
     sign = (n) => (n < 0 ? "−" : "+") + usd(Math.abs(n)),
@@ -52,7 +57,7 @@ export default function render({ parentElement, data: d, setStateValue }) {
     `<div class="insight" aria-live="polite">${msg}</div>`;
   const header =
     () => `<header><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#ffca38"/><path fill="#101b28" d="M6 13h7v7H6zM20 13h7v7h-7zM13 20h7v7h-7zM27 20h7v7h-7z"/></svg>NYC Fare Lab</div>
-<div class="nav">${["trip", "density", "error", "models"].map((k, i) => btn(k, [tr("Simulator", "Simulasi"), tr("3D pickups", "Peta 3D"), tr("Errors", "Galat"), tr("Models", "Model")][i], s.view === k)).join("")}</div>${group("lang", ["EN", "ID"], s.lang === "en" ? 0 : 1)}</header>`;
+<div class="nav">${views.map((k, i) => btn(k, [tr("Simulator", "Simulasi"), tr("3D pickups", "Peta 3D"), tr("Explorer", "Eksplorasi"), tr("Models", "Model"), tr("Audit", "Audit"), tr("Errors", "Galat")][i], s.view === k)).join("")}</div>${group("lang", ["EN", "ID"], s.lang === "en" ? 0 : 1)}</header>`;
   const point = (i) => c.slice(i * 2, i * 2 + 2);
   const place = (i) =>
     places.findIndex((t) => t[1] === c[i * 2] && t[2] === c[i * 2 + 1]);
@@ -427,22 +432,24 @@ export default function render({ parentElement, data: d, setStateValue }) {
     const focus = root.getRootNode().activeElement;
     const key = focus?.dataset?.k,
       input = focus?.dataset?.input;
-    root.innerHTML =
-      header() +
-      (s.view === "trip"
-        ? simulator()
-        : s.view === "error"
-          ? errors()
-          : s.view === "models"
-            ? models()
-            : title(
-                tr("Pickup density", "Kepadatan penjemputan"),
-                tr(
-                  "2009–2015 · Zoom into the sample. Column height shows the selected metric.",
-                  "2009–2015 · Perbesar peta. Tinggi kolom menunjukkan metrik pilihan.",
-                ),
-              )) +
-      `<footer><span>${s.view === "trip" ? tr("Blue dots show pickup counts · ", "Titik biru menunjukkan jumlah penjemputan · ") : ""}Kaggle 50K · NYC DCP</span><a href="?view=classic" target="_self">${tr("Original dashboard", "Dashboard lama")} ↗</a><a href="https://github.com/kavinhibrizy/taxi-price-prediction" target="_blank" rel="noopener">GitHub ↗</a></footer>`;
+    const native = ["explorer", "audit"].includes(s.view);
+    root.innerHTML = native
+      ? header()
+      : header() +
+        (s.view === "trip"
+          ? simulator()
+          : s.view === "error"
+            ? errors()
+            : s.view === "models"
+              ? models()
+              : title(
+                  tr("Pickup density", "Kepadatan penjemputan"),
+                  tr(
+                    "2009–2015 · Zoom into the sample. Column height shows the selected metric.",
+                    "2009–2015 · Perbesar peta. Tinggi kolom menunjukkan metrik pilihan.",
+                  ),
+                )) +
+        `<footer><span>${s.view === "trip" ? tr("Blue dots show pickup counts · ", "Titik biru menunjukkan jumlah penjemputan · ") : ""}Kaggle 50K · NYC DCP</span><a href="?view=classic" target="_self">${tr("Original dashboard", "Dashboard lama")} ↗</a><a href="https://github.com/kavinhibrizy/taxi-price-prediction" target="_blank" rel="noopener">GitHub ↗</a></footer>`;
     if (s.view === "density") root.querySelector("footer").remove();
     if (s.view === "trip") {
       drawMap();
@@ -457,7 +464,7 @@ export default function render({ parentElement, data: d, setStateValue }) {
   root.onclick = (e) => {
     const key = e.target.closest("button")?.dataset.k;
     if (!key) return;
-    if (["trip", "density", "error", "models"].includes(key)) {
+    if (views.includes(key)) {
       s.view = key;
       setStateValue("view", key);
       root.scrollIntoView({ block: "start" });
